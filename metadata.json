@@ -1,0 +1,8 @@
+{
+  "name": "Remix ShareLish pc",
+  "description": "Share files between Android devices locally over Wi-Fi without internet, featuring a modern native interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

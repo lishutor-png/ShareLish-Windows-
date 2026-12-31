@@ -1,0 +1,65 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'windows-desktop/**'
+      - '.github/workflows/windows-exe.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'windows-desktop/**'
+      - '.github/workflows/windows-exe.yml'
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: windows-desktop/requirements.txt
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Verify Python syntax
+        run: python -m compileall sharelish_pc main.py
+
+      - name: Build standalone Windows EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name ShareLish-Windows `
+            --collect-all zeroconf `
+            --hidden-import=OpenSSL `
+            --hidden-import=cryptography `
+            main.py
+
+      - name: Verify EXE output
+        shell: pwsh
+        run: |
+          $exe = "dist\ShareLish-Windows.exe"
+          if (-not (Test-Path $exe)) { throw "ShareLish-Windows.exe not found!" }
+          Get-Item $exe | Select-Object Name, Length
+          Get-FileHash $exe -Algorithm SHA256
+
+      - name: Upload ShareLish Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: sharelish-windows-exe
+          path: windows-desktop/dist/ShareLish-Windows.exe
+          if-no-files-found: error
+          retention-days: 30
